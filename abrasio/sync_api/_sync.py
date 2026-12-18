@@ -101,10 +101,7 @@ class Abrasio:
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """Context manager exit."""
-        try:
-            self._run(self._async_abrasio.close())
-        finally:
-            self._stop_loop()
+        self.close()
 
     def start(self) -> "Abrasio":
         """Start the browser."""
@@ -112,7 +109,9 @@ class Abrasio:
         return self
 
     def close(self) -> None:
-        """Close the browser."""
+        """Close the browser. Safe to call more than once."""
+        if self._closed:
+            return
         try:
             self._run(self._async_abrasio.close())
         finally:
