@@ -1,6 +1,6 @@
 """Main Abrasio class - unified interface for local and cloud browsers."""
 
-from typing import Optional, Union, Dict, TYPE_CHECKING
+from typing import Any, Optional, Union, Dict, TYPE_CHECKING
 import logging
 
 from ._config import AbrasioConfig
@@ -259,6 +259,24 @@ class Abrasio:
         if not self._browser or not hasattr(self._browser, "get_artifacts"):
             raise AbrasioError("get_artifacts() is only available in cloud mode.")
         return await self._browser.get_artifacts()
+
+    async def get_balance(self) -> Dict[str, Any]:
+        """
+        Get your Abrasio account balance (requires an API key).
+
+        Does not start a browser session, so it can be called before start()
+        or without ever starting one.
+
+        Returns:
+            {"balance": float, "currency": "USD"}
+        """
+        if not self.config.is_cloud_mode:
+            raise AbrasioError("get_balance() requires an Abrasio API key (starting with 'abr_').")
+        from .cloud.api_client import AbrasioAPIClient
+
+        # Own short-lived client: the session's client only exists after start(), which bills
+        async with AbrasioAPIClient(self.config) as client:
+            return await client.get_balance()
 
     @property
     def live_view_url(self) -> Optional[str]:

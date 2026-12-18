@@ -59,7 +59,7 @@ class AbrasioAPIClient:
             headers={
                 "X-API-KEY": self.config.api_key,
                 "Content-Type": "application/json",
-                "User-Agent": "abrasio-sdk-python/0.4.1",
+                "User-Agent": "abrasio-sdk-python/0.4.2",
             },
             timeout=httpx.Timeout(30.0),
         )
@@ -376,6 +376,17 @@ class AbrasioAPIClient:
             SessionError: Session not found or already finished
         """
         return await self._request_with_retry("post", f"/v1/browser/session/{session_id}/finish")
+
+    async def get_balance(self) -> Dict[str, Any]:
+        """
+        Get the account's prepaid credit balance.
+
+        For organization members this is the organization owner's balance.
+
+        Returns:
+            {"balance": float, "currency": "USD"}
+        """
+        return await self._request_with_retry("get", "/v1/usage/balance")
 
     async def get_session_artifacts(self, session_id: str) -> Any:
         """

@@ -6,6 +6,7 @@ from typing import Optional, Union, TYPE_CHECKING
 
 from .._api import Abrasio as AsyncAbrasio
 from .._config import AbrasioConfig
+from .._exceptions import AbrasioError
 
 if TYPE_CHECKING:
     from patchright.async_api import Browser, BrowserContext, Page
@@ -71,6 +72,7 @@ class Abrasio:
             **kwargs,
         )
         # Single persistent event loop shared across all operations
+        self._closed = False
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(
             target=self._loop.run_forever, daemon=True, name="abrasio-event-loop"
@@ -79,11 +81,16 @@ class Abrasio:
 
     def _run(self, coro):
         """Submit a coroutine to the persistent loop and block until done."""
+        if self._closed:
+            coro.close()  # avoid "coroutine was never awaited" warning
+            # a stopped loop accepts the coroutine but never runs it -> would hang 300s
+            raise AbrasioError("This Abrasio instance is closed; create a new one.")
         future = asyncio.run_coroutine_threadsafe(coro, self._loop)
         return future.result(timeout=300)
 
     def _stop_loop(self):
         """Stop the background event loop and wait for the thread to exit."""
+        self._closed = True
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(timeout=10)
 
@@ -119,6 +126,10 @@ class Abrasio:
     def new_context(self, **kwargs) -> "BrowserContext":
         """Create a new browser context."""
         return self._run(self._async_abrasio.new_context(**kwargs))
+
+    def get_balance(self) -> dict:
+        """Get your Abrasio account balance: {"balance": float, "currency": "USD"}."""
+        return self._run(self._async_abrasio.get_balance())
 
     @property
     def browser(self) -> "Browser":

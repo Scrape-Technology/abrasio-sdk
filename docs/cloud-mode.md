@@ -202,6 +202,35 @@ Cloud mode is pay-per-use based on data consumption:
 | Rate | $5 per GB |
 | Minimum | ~$0.50 minimum balance required |
 
+### Checking Your Balance
+
+`get_balance()` queries your account balance without starting a browser session (no cost):
+
+```python
+import asyncio
+from abrasio import Abrasio
+
+async def main():
+    balance = await Abrasio(api_key="abr_live_xxx").get_balance()
+    print(balance)  # {"balance": 12.34, "currency": "USD"}
+
+asyncio.run(main())
+```
+
+Sync API:
+
+```python
+from abrasio.sync_api import Abrasio
+
+client = Abrasio(api_key="abr_live_xxx")
+try:
+    print(client.get_balance()["balance"])
+finally:
+    client.close()
+```
+
+Organization members see the organization owner's balance.
+
 ## Error Handling
 
 ```python
